@@ -46,22 +46,99 @@ func bars(x: CGFloat, y: CGFloat, width: CGFloat, gap: CGFloat, heights: [CGFloa
     }
 }
 
+func rounded(_ rect: NSRect, _ radius: CGFloat) -> NSBezierPath {
+    NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius)
+}
+
+/// Draws something with a shadow or glow. Shadows ignore the Retina scale, hence the doubling.
+func shadowed(_ tint: NSColor, blur: CGFloat, down: CGFloat = 0, draw: () -> Void) {
+    NSGraphicsContext.saveGraphicsState()
+    let shadow = NSShadow()
+    shadow.shadowColor = tint
+    shadow.shadowBlurRadius = blur * 2
+    shadow.shadowOffset = NSSize(width: 0, height: -down * 2)
+    shadow.set()
+    draw()
+    NSGraphicsContext.restoreGraphicsState()
+}
+
+func clipped(to path: NSBezierPath, draw: () -> Void) {
+    NSGraphicsContext.saveGraphicsState()
+    path.addClip()
+    draw()
+    NSGraphicsContext.restoreGraphicsState()
+}
+
+/// The mark: a terminal as a small device, a metal frame around a glass screen.
+func mark(in tile: NSRect) {
+    let body = rounded(tile, 28)
+    shadowed(colour(0x000000, 0.75), blur: 14, down: 10) {
+        colour(0x2B3240).setFill()
+        body.fill()
+    }
+    NSGradient(colors: [colour(0x8D97A8), colour(0x4D5667), colour(0x2A303D), colour(0x454E60)],
+               atLocations: [0, 0.18, 0.8, 1], colorSpace: .sRGB)!.draw(in: body, angle: -90)
+    colour(0xFFFFFF, 0.18).setStroke()
+    let rim = rounded(tile.insetBy(dx: 0.75, dy: 0.75), 27.25)
+    rim.lineWidth = 0.75
+    rim.stroke()
+
+    // The screen sits a little below the frame.
+    let glass = tile.insetBy(dx: 7, dy: 7)
+    let screen = rounded(glass, 21)
+    colour(0x000000, 0.85).setStroke()
+    screen.lineWidth = 3
+    screen.stroke()
+    NSGradient(starting: colour(0x111C30), ending: colour(0x04060B))!.draw(in: screen, angle: -90)
+
+    clipped(to: screen) {
+        NSGradient(starting: colour(0x4C8DFF, 0.18), ending: colour(0x4C8DFF, 0))!.draw(
+            fromCenter: NSPoint(x: tile.midX, y: glass.minY), radius: 0,
+            toCenter: NSPoint(x: tile.midX, y: glass.minY), radius: 82, options: [])
+        colour(0x9DBDFF, 0.07).setFill()
+        for i in 1...3 {
+            NSRect(x: glass.minX, y: glass.minY + 14 + CGFloat(i) * 17, width: glass.width, height: 0.75).fill()
+        }
+
+        for (i, height) in [20, 36, 28, 56, 44].enumerated() {
+            let bar = NSRect(x: glass.minX + 15 + CGFloat(i) * 16, y: glass.minY + 14, width: 11, height: CGFloat(height))
+            let shape = rounded(bar, 3.5)
+            shadowed(colour(0x4C8DFF, 0.40), blur: 4) {
+                colour(0x4C8DFF).setFill()
+                shape.fill()
+            }
+            NSGradient(colors: [colour(0x2457C9), colour(0x4C8DFF), colour(0x8DB8FF)])!.draw(in: shape, angle: 90)
+        }
+
+        for (i, dot) in [0xFF6B7D, 0xF2B640, 0x35D46F].enumerated() {
+            let lamp = rounded(NSRect(x: glass.minX + 13 + CGFloat(i) * 13, y: glass.maxY - 18, width: 8, height: 8), 4)
+            shadowed(colour(dot, 0.3), blur: 2) {
+                colour(dot).setFill()
+                lamp.fill()
+            }
+            NSGradient(starting: colour(0xFFFFFF, 0.3), ending: colour(0xFFFFFF, 0))!.draw(
+                in: lamp, relativeCenterPosition: NSPoint(x: -0.3, y: 0.45))
+        }
+
+        // Reflection on the glass.
+        let shine = NSBezierPath()
+        shine.move(to: NSPoint(x: glass.minX, y: glass.maxY))
+        shine.line(to: NSPoint(x: glass.maxX, y: glass.maxY))
+        shine.line(to: NSPoint(x: glass.maxX, y: glass.midY + 24))
+        shine.curve(to: NSPoint(x: glass.minX, y: glass.midY - 14),
+                    controlPoint1: NSPoint(x: glass.midX + 18, y: glass.midY + 20),
+                    controlPoint2: NSPoint(x: glass.midX - 24, y: glass.midY + 2))
+        shine.close()
+        NSGradient(starting: colour(0xFFFFFF, 0.05), ending: colour(0xFFFFFF, 0))!.draw(in: shine, angle: -90)
+    }
+}
+
 picture("banner.png", width: 1000, height: 300) {
     NSGradient(starting: colour(0x4C8DFF, 0.24), ending: colour(0x4C8DFF, 0))!.draw(
         fromCenter: NSPoint(x: 150, y: 190), radius: 0, toCenter: NSPoint(x: 150, y: 190), radius: 420, options: [])
     bars(x: 770, y: 78, width: 24, gap: 14, heights: [46, 78, 62, 118, 92, 144], colour: colour(0x4C8DFF, 0.13))
 
-    // The mark: a small terminal window with a graph.
-    let tile = NSBezierPath(roundedRect: NSRect(x: 68, y: 122, width: 104, height: 104), xRadius: 24, yRadius: 24)
-    colour(0x1B2333).setFill()
-    tile.fill()
-    colour(0xFFFFFF, 0.14).setStroke()
-    tile.stroke()
-    for (i, dot) in [0xFF95A4, 0xE8BA5C, 0x4ADE80].enumerated() {
-        colour(dot).setFill()
-        NSBezierPath(ovalIn: NSRect(x: 82 + CGFloat(i) * 13, y: 202, width: 8, height: 8)).fill()
-    }
-    bars(x: 84, y: 140, width: 9, gap: 5, heights: [18, 32, 25, 48, 38], colour: colour(0x4C8DFF))
+    mark(in: NSRect(x: 54, y: 112, width: 120, height: 120))
 
     write("gatewatch", x: 196, y: 157, size: 52, weight: .semibold, colour: colour(0xF1F5F9))
     write("Dein Server im Terminal: Verkehr, Geräte und Dienste auf einen Blick", x: 198, y: 126, size: 18,
