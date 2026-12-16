@@ -349,4 +349,40 @@ mod tests {
         assert_eq!(speed(482_000), "482 KB/s");
         assert_eq!(speed(1_250_000), "1,2 MB/s");
     }
+
+    /// Writes one demo screen with its colours, for the picture in the README:
+    /// `FRAME=/tmp/frame.tsv cargo test -q export_demo -- --ignored`
+    #[test]
+    #[ignore]
+    fn export_demo_frame() {
+        let mut state = State::default();
+        for (ip, name) in [
+            ("10.66.0.2", "MacBook Air"),
+            ("10.66.0.10", "iPhone"),
+            ("10.66.0.11", "iPad"),
+        ] {
+            state.config.names.insert(ip.into(), name.into());
+        }
+        let (sender, events) = std::sync::mpsc::channel();
+        crate::source::demo(sender);
+        for event in events.iter().take(125) {
+            state.apply(event);
+        }
+        let mut terminal = Terminal::new(TestBackend::new(92, 28)).unwrap();
+        terminal.draw(|f| draw(f, &state)).unwrap();
+        let mut out = String::new();
+        let buffer = terminal.backend().buffer();
+        for y in 0..28 {
+            for x in 0..92 {
+                let cell = &buffer[(x, y)];
+                let colour = match cell.fg {
+                    Color::Rgb(r, g, b) => format!("{r:02X}{g:02X}{b:02X}"),
+                    _ => "F1F5F9".into(),
+                };
+                let bold = cell.modifier.contains(ratatui::style::Modifier::BOLD) as u8;
+                out += &format!("{x}\t{y}\t{}\t{colour}\t{bold}\n", cell.symbol());
+            }
+        }
+        std::fs::write(std::env::var("FRAME").expect("FRAME"), out).unwrap();
+    }
 }
