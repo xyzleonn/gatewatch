@@ -253,10 +253,11 @@ fn units(frame: &mut Frame, area: Rect, state: &State) {
     let mut spans = Vec::new();
     if let Some(sample) = &state.sample {
         for (name, active) in &sample.services {
-            let name = if name == "wg-quick@wg0" {
-                "wireguard"
-            } else {
-                name
+            // The units keep their names on the server; show what they are.
+            let name = match name.as_str() {
+                "wg-quick@wg0" => "wireguard",
+                "schleuse" => "threadgate",
+                other => other,
             };
             spans.push(dot(state.error.is_none().then_some(*active)));
             spans.push(Span::from(format!("{name} ")));
