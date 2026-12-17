@@ -14,6 +14,15 @@ pub struct Peer {
     pub tx: u64,
 }
 
+/// Threadgate's DNS blocklist, if the server has one.
+#[derive(Debug, Default, Clone, Copy, PartialEq)]
+pub struct Blocker {
+    pub domains: u64,
+    /// Unix times; 0 if unknown or not paused.
+    pub updated: u64,
+    pub paused_until: u64,
+}
+
 #[derive(Debug, Default, Clone)]
 pub struct Sample {
     /// Busy and total CPU ticks since boot.
@@ -25,6 +34,7 @@ pub struct Sample {
     /// The server's clock, so that handshake ages do not depend on ours.
     pub now: u64,
     pub services: Vec<(String, bool)>,
+    pub blocker: Option<Blocker>,
     /// By public key.
     pub peers: BTreeMap<String, Peer>,
 }
@@ -64,6 +74,17 @@ pub fn parse(lines: &[String]) -> Option<Sample> {
             "disk" => sample.disk = (number(0)?, number(1)?),
             "up" => sample.uptime = number(0)?,
             "now" => sample.now = number(0)?,
+            "bl" if rest.len() == 2 => {
+                if let Some(value) = number(1) {
+                    let blocker = sample.blocker.get_or_insert_default();
+                    match rest[0] {
+                        "count" => blocker.domains = value,
+                        "updated" => blocker.updated = value,
+                        "paused" => blocker.paused_until = value,
+                        _ => {}
+                    }
+                }
+            }
             "svc" if rest.len() == 2 => sample.services.push((rest[0].into(), rest[1] == "active")),
             "hs" if rest.len() == 2 => {
                 sample.peers.entry(rest[0].into()).or_default().handshake = number(1)?
@@ -148,6 +169,20 @@ ip BBB= 10.66.0.10/32";
             }
         );
         assert_eq!(s.peers["BBB="].handshake, 0);
+    }
+
+    #[test]
+    fn reads_the_blocker_if_there_is_one() {
+        assert_eq!(parse(&block(FIRST)).unwrap().blocker, None);
+        let with = format!("{FIRST}\nbl state ok\nbl count 98355\nbl paused 5600\nbl updated 1400");
+        assert_eq!(
+            parse(&block(&with)).unwrap().blocker,
+            Some(Blocker {
+                domains: 98355,
+                updated: 1400,
+                paused_until: 5600
+            })
+        );
     }
 
     #[test]

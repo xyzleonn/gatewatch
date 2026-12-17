@@ -233,6 +233,9 @@ fn machine(frame: &mut Frame, area: Rect, state: &State) {
         let days = sample.uptime / 86_400;
         let hours = sample.uptime % 86_400 / 3600;
         lines.push(Line::from(format!(" Läuft seit {days} Tg. {hours} h")).fg(MUTED));
+        if let Some(blocker) = sample.blocker {
+            lines.push(blocker_line(blocker, sample.now));
+        }
         if let Some(received) = state.received
             && state.error.is_some()
         {
@@ -242,6 +245,34 @@ fn machine(frame: &mut Frame, area: Rect, state: &State) {
         }
     }
     frame.render_widget(Paragraph::new(lines).block(block), area);
+}
+
+fn blocker_line(blocker: sample::Blocker, now: u64) -> Line<'static> {
+    if blocker.paused_until > now {
+        let minutes = (blocker.paused_until - now).div_ceil(60);
+        return Line::from(format!(" Blocker pausiert, noch {minutes} min")).fg(WARNING);
+    }
+    let lists = now.saturating_sub(blocker.updated);
+    // The lists are renewed daily: two days without that is worth a look.
+    let colour = if lists > 2 * 86_400 { WARNING } else { MUTED };
+    let mut line = format!(" Blocker {}", grouped(blocker.domains));
+    if blocker.updated > 0 {
+        line += &format!(" · Listen {}", age(lists));
+    }
+    Line::from(line).fg(colour)
+}
+
+/// 98355 as "98.355".
+fn grouped(number: u64) -> String {
+    let digits = number.to_string();
+    let mut out = String::new();
+    for (i, digit) in digits.chars().enumerate() {
+        if i > 0 && (digits.len() - i).is_multiple_of(3) {
+            out.push('.');
+        }
+        out.push(digit);
+    }
+    out
 }
 
 fn units(frame: &mut Frame, area: Rect, state: &State) {
@@ -321,6 +352,23 @@ mod tests {
         ] {
             assert!(text.contains(expected), "{expected}\n{text}");
         }
+    }
+
+    #[test]
+    fn shows_the_blocker_and_its_pause() {
+        let mut state = state();
+        let base =
+            "cpu 1 0 1 7 1\nmem 1000 600\ndisk 27 100\nup 90000\nnow 500000\nbl count 98355\n";
+        let mut show = |rest: &str| {
+            state.apply(Event::Sample(
+                sample::parse(&block(&format!("{base}{rest}"))).unwrap(),
+            ));
+            screen(&state, 90, 26)
+        };
+        let text = show("bl updated 489200\nbl paused 0");
+        assert!(text.contains("Blocker 98.355 · Listen vor 3 h"), "{text}");
+        let text = show("bl updated 489200\nbl paused 500300");
+        assert!(text.contains("Blocker pausiert, noch 5 min"), "{text}");
     }
 
     #[test]

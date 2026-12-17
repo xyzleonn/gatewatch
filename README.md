@@ -58,7 +58,8 @@ Website (`web = aus` schaltet das ab). Die Dienstnamen sind auf Threadgate zuges
 ## Was es auf dem Server tut
 
 Es führt alle zwei Sekunden ein festes Skript aus, das nur liest: `/proc`, `df`, `systemctl is-active` und
-`wg show` für Handshakes, Datenmengen und VPN-Adressen. Private oder Preshared Keys fragt es nie ab, ein
+`wg show` für Handshakes, Datenmengen und VPN-Adressen und die Statusdatei des
+Threadgate-Blockers, falls es sie gibt. Private oder Preshared Keys fragt es nie ab, ein
 Test prüft das. Das Skript steht oben in [`src/source.rs`](src/source.rs).
 
 ## Lizenz

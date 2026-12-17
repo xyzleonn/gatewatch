@@ -33,6 +33,7 @@ while :; do
   wg show wg0 latest-handshakes | sed 's/^/hs /'
   wg show wg0 transfer | sed 's/^/tx /'
   wg show wg0 allowed-ips | sed 's/^/ip /'
+  sed 's/^/bl /' /var/lib/schleuse-blocklist/status 2>/dev/null
   echo @end || exit 0
   sleep 2
 done
@@ -171,6 +172,11 @@ pub fn demo(events: Sender<Event>) {
             disk: (27, 100),
             uptime: 3 * 86_400 + 4 * 3600,
             now: 1_000_000,
+            blocker: Some(sample::Blocker {
+                domains: 98_355,
+                updated: 1_000_000 - 3 * 3600,
+                paused_until: 0,
+            }),
             services: ["wg-quick@wg0", "unbound", "schleuse", "nftables"]
                 .map(|s| (s.to_string(), true))
                 .into(),
