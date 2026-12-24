@@ -1,1 +1,9 @@
 /target
+
+# OS / editor / local files
+.DS_Store
+.env
+.env.*
+*.log
+.vscode/
+.idea/
