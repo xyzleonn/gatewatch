@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="docs/img/banner.png" alt="gatewatch: dein Server im Terminal" width="1000">
+<img src="docs/img/banner.png" alt="gatewatch: your server in the terminal" width="1000">
 
-[**Ohne Server ausprobieren ↓**](#ausprobieren)
+[**Try without a server ↓**](#try-it-out)
 
 <p>
   <img src="https://img.shields.io/badge/Rust-0e1521?style=flat-square&logo=rust&logoColor=white" alt="Rust">
@@ -14,15 +14,15 @@
 
 </div>
 
-Ein Cockpit fürs Terminal zu [Threadgate](https://github.com/xyzleonn/threadgate), meinem eigenen VPN:
-Download und Upload als Verlauf, die Geräte mit ihrem letzten Handshake, CPU, Speicher und Platte des
-Servers und ob die Dienste laufen.
+A terminal cockpit for [Threadgate](https://github.com/xyzleonn/threadgate), my own VPN:
+download and upload history, devices with their latest handshake, server CPU, memory, and disk usage,
+and whether services are running.
 
-<img src="docs/img/demo.png" alt="gatewatch im Demo-Modus mit erfundenen Werten" width="821">
+<img src="docs/img/demo.png" alt="gatewatch in demo mode with sample data" width="821">
 
-## Ausprobieren
+## Try it out
 
-Du brauchst [Rust](https://rustup.rs). Der Demo-Modus zeigt erfundene Werte und verbindet sich mit nichts.
+You need [Rust](https://rustup.rs). Demo mode displays synthetic data and connects to nothing.
 
 ```bash
 git clone https://github.com/xyzleonn/gatewatch.git
@@ -30,18 +30,18 @@ cd gatewatch
 cargo run --release -- --demo
 ```
 
-## Mit eigenem Server
+## With your own server
 
 ```bash
 cargo install --path .
 gatewatch
 ```
 
-`q` beendet, `r` verbindet neu.
+`q` quits, `r` reconnects.
 
-Gebraucht werden ein Linux-Server mit systemd und einem WireGuard-Interface `wg0`, ein SSH-Zugang per
-Schlüssel, der `wg show` ausführen darf (bei mir `root`), und `curl` auf deinem Rechner. Einstellungen
-stehen in `~/.config/gatewatch/config`:
+You need a Linux server with systemd and a WireGuard interface `wg0`, key-based SSH access allowed
+to run `wg show` (`root` in my setup), and `curl` on your machine. Settings live in
+`~/.config/gatewatch/config`:
 
 ```text
 host = schleuse
@@ -51,17 +51,17 @@ web = KinoVault https://app.kinovault.workers.dev/version.json
 10.66.0.10 = iPhone
 ```
 
-`host` ist der Name aus `~/.ssh/config`, `panel` misst die Antwortzeit durch den Tunnel, `web` prüft eine
-Website (`web = aus` schaltet das ab). Die Dienstnamen sind auf Threadgate zugeschnitten und stehen in
+`host` is the alias from `~/.ssh/config`, `panel` measures response time through the tunnel, and `web`
+checks a website (`web = aus` disables this). The service names are tailored to Threadgate and live in
 `src/source.rs`.
 
-## Was es auf dem Server tut
+## What it does on the server
 
-Es führt alle zwei Sekunden ein festes Skript aus, das nur liest: `/proc`, `df`, `systemctl is-active` und
-`wg show` für Handshakes, Datenmengen und VPN-Adressen und die Statusdatei des
-Threadgate-Blockers, falls es sie gibt. Private oder Preshared Keys fragt es nie ab, ein
-Test prüft das. Das Skript steht oben in [`src/source.rs`](src/source.rs).
+Every two seconds it runs a fixed, read-only script: `/proc`, `df`, `systemctl is-active`, and
+`wg show` for handshakes, transfer volumes, and VPN addresses, plus the Threadgate blocker's status file
+if present. It never requests private or preshared keys—a test enforces this. The script is at the top of
+[`src/source.rs`](src/source.rs).
 
-## Lizenz
+## License
 
 [MIT](LICENSE)
